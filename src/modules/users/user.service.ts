@@ -1,23 +1,58 @@
 import { db } from "../../config/db.ts";
+import { toPaisa, paisaToTaka } from "../../utils/money.ts";
 import { AppError } from "../../errors/AppError.ts";
+import type { IUseMediaWithMedia } from "../brands/brand.interface.ts";
+import type {
+  IUpdateProfileInput,
+  IAddAddressInput,
+  IAdminUserFilters,
+  IAdminUpdateUserInput,
+  IUserUpdateDbPayload,
+  IUserProfileResponse,
+  IAdminUsersResponse,
+  IAdminUserDetailResponse,
+} from "./user.interface.ts";
 
 /**
  * Update current user profile
  */
 export const updateProfile = async (
   userId: string,
-  payload: { name?: string; phone?: string; avatarId?: string | null; avatarUseMediaId?: string | null }
-) => {
+  payload: IUpdateProfileInput
+): Promise<IUserProfileResponse> => {
   const user = await db.orm.public.User.where({ id: userId }).first();
   if (!user) {
     throw new AppError("User not found", 404);
   }
 
-  const updateData: any = {};
+  const updateData: IUserUpdateDbPayload = {};
   if (payload.name !== undefined) updateData.name = payload.name;
   if (payload.phone !== undefined) updateData.phone = payload.phone;
+
   if (payload.avatarId !== undefined || payload.avatarUseMediaId !== undefined) {
     updateData.avatarId = payload.avatarId !== undefined ? payload.avatarId : payload.avatarUseMediaId;
+  } else if (payload.avatar !== undefined) {
+    if (!payload.avatar || payload.avatar.trim() === "") {
+      updateData.avatarId = null;
+    } else {
+      let media = await db.orm.public.Media.where({ url: payload.avatar }).first();
+      if (!media) {
+        media = await db.orm.public.Media.create({
+          url: payload.avatar,
+          publicId: `avatar_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+          userId,
+        });
+      }
+      let useMedia = await db.orm.public.UseMedia.where({ mediaId: media.id, userId }).first();
+      if (!useMedia) {
+        useMedia = await db.orm.public.UseMedia.create({
+          mediaId: media.id,
+          userId,
+          alt: `${payload.name || user.name || "User"} Avatar`,
+        });
+      }
+      updateData.avatarId = useMedia.id;
+    }
   }
 
   const updated = await db.orm.public.User.where({ id: userId }).update(updateData);
@@ -25,7 +60,7 @@ export const updateProfile = async (
     throw new AppError("Failed to update profile", 500);
   }
 
-  let avatarUseMedia: any = null;
+  let avatarUseMedia: IUseMediaWithMedia | null = null;
   const targetAvatarId = (updated as any).avatarId ?? (updated as any).avatarUseMediaId;
   if (targetAvatarId) {
     const um = await db.orm.public.UseMedia.where({ id: targetAvatarId }).first();
@@ -45,13 +80,17 @@ export const updateProfile = async (
     avatarId: targetAvatarId ?? null,
     avatarUseMediaId: targetAvatarId ?? null,
     avatarUseMedia,
+    isActive: updated.isActive,
+    isVerified: updated.isVerified,
+    createdAt: updated.createdAt,
+    updatedAt: updated.updatedAt,
   };
 };
 
 /**
  * Add an address for user
  */
-export const addAddress = async (userId: string, payload: any) => {
+export const addAddress = async (userId: string, payload: IAddAddressInput) => {
   if (payload.isDefault) {
     // Reset any existing default address
     await db.orm.public.Address
@@ -103,14 +142,9 @@ export const deleteAddress = async (addressId: string, userId: string) => {
 /**
  * Admin: Get all users with search, filters, pagination and order/address summaries
  */
-export const adminGetAllUsers = async (filters: {
-  role?: string;
-  isActive?: boolean;
-  isVerified?: boolean;
-  search?: string;
-  page?: number;
-  limit?: number;
-}) => {
+export const adminGetAllUsers = async (
+  filters: IAdminUserFilters
+): Promise<IAdminUsersResponse> => {
   const page = Math.max(1, Number(filters.page) || 1);
   const limit = Math.max(1, Math.min(100, Number(filters.limit) || 20));
   const offset = (page - 1) * limit;
@@ -167,7 +201,7 @@ export const adminGetAllUsers = async (filters: {
     const userOrders = orders.filter((o) => o.userId === u.id);
     const userAddresses = addresses.filter((a) => a.userId === u.id);
     const validOrders = userOrders.filter((o) => o.orderStatus !== "CANCELLED");
-    const totalSpent = validOrders.reduce((acc, o) => acc + (Number(o.totalAmount) || 0), 0);
+    const totalSpent = paisaToTaka(validOrders.reduce((acc, o) => acc + toPaisa(o.totalAmount), 0));
     const defaultAddress = userAddresses.find((a) => a.isDefault) || userAddresses[0] || null;
     const targetAvatarId = u.avatarId ?? u.avatarUseMediaId;
     const avatarUseMedia = targetAvatarId ? useMediaMap.get(targetAvatarId) ?? null : null;
@@ -211,7 +245,7 @@ export const adminGetAllUsers = async (filters: {
 /**
  * Admin: Get customer detail with order history, addresses, and statistics
  */
-export const adminGetUserDetail = async (userId: string) => {
+export const adminGetUserDetail = async (userId: string): Promise<IAdminUserDetailResponse> => {
   const user = await db.orm.public.User.where({ id: userId }).first();
   if (!user) {
     throw new AppError("Customer not found", 404);
@@ -273,14 +307,14 @@ export const adminGetUserDetail = async (userId: string) => {
   });
 
   const validOrders = orders.filter((o) => o.orderStatus !== "CANCELLED");
-  const totalSpent = validOrders.reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
+  const totalSpent = paisaToTaka(validOrders.reduce((sum, o) => sum + toPaisa(o.totalAmount), 0));
   const deliveredOrders = orders.filter((o) => o.orderStatus === "DELIVERED").length;
   const cancelledOrders = orders.filter((o) => o.orderStatus === "CANCELLED").length;
   const pendingOrders = orders.filter((o) =>
     ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED"].includes(o.orderStatus)
   ).length;
 
-  let avatarUseMedia: any = null;
+  let avatarUseMedia: IUseMediaWithMedia | null = null;
   const userAvatarId = (user as any).avatarId ?? (user as any).avatarUseMediaId;
   if (userAvatarId) {
     const um = await db.orm.public.UseMedia.where({ id: userAvatarId }).first();
@@ -324,21 +358,14 @@ export const adminGetUserDetail = async (userId: string) => {
  */
 export const adminUpdateUser = async (
   userId: string,
-  payload: {
-    name?: string;
-    email?: string;
-    phone?: string | null;
-    isActive?: boolean;
-    isVerified?: boolean;
-    role?: "CUSTOMER" | "SELLER" | "ADMIN";
-  }
-) => {
+  payload: IAdminUpdateUserInput
+): Promise<IUserProfileResponse> => {
   const user = await db.orm.public.User.where({ id: userId }).first();
   if (!user) {
     throw new AppError("Customer not found", 404);
   }
 
-  const updateData: any = {};
+  const updateData: IUserUpdateDbPayload = {};
   if (payload.name !== undefined) updateData.name = payload.name.trim();
 
   if (payload.email !== undefined && payload.email.trim() !== user.email) {
@@ -370,7 +397,7 @@ export const adminUpdateUser = async (
     throw new AppError("Failed to update customer", 500);
   }
 
-  let avatarUseMedia: any = null;
+  let avatarUseMedia: IUseMediaWithMedia | null = null;
   const targetAvatarId = (updated as any).avatarId ?? (updated as any).avatarUseMediaId;
   if (targetAvatarId) {
     const um = await db.orm.public.UseMedia.where({ id: targetAvatarId }).first();

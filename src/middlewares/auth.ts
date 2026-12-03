@@ -1,9 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { AppError } from "../errors/AppError.ts";
-import { verifyAccessToken, decodeToken, type IJwtUserPayload } from "../utils/token.ts";
+import { verifyAccessToken, type IJwtUserPayload } from "../utils/token.ts";
 import { db } from "../config/db.ts";
-import { ENV } from "../config/env.ts";
-import { USER_ROLES } from "../constants/index.ts";
 
 // Extend Express Request interface to include user payload
 declare global {
@@ -13,6 +11,13 @@ declare global {
     }
   }
 }
+
+/** Fetch only what auth needs: role/active flags plus the seller profile id, in one query */
+const loadAuthUser = (id: string) =>
+  db.orm.public.User.where({ id })
+    .select("id", "role", "isActive")
+    .include("sellerProfile", (sp) => sp.select("id"))
+    .first();
 
 /**
  * Authentication & Role Guard Middleware
@@ -36,45 +41,12 @@ export const authGuard = (...allowedRoles: string[]) => {
       let decoded: IJwtUserPayload;
       try {
         decoded = verifyAccessToken(token);
-      } catch (err: any) {
-        if (ENV.NODE_ENV === "development") {
-          // In development mode, recover gracefully from expired/stale tokens
-          const unverified = decodeToken(token);
-          if (unverified?.id) {
-            const devUser = await db.orm.public.User.where({ id: unverified.id, isActive: true }).first();
-            if (devUser && (allowedRoles.length === 0 || allowedRoles.includes(devUser.role))) {
-              let sellerId = null;
-              if (devUser.role === USER_ROLES.SELLER) {
-                const sp = await db.orm.public.SellerProfile.where({ userId: devUser.id }).first();
-                sellerId = sp ? sp.id : null;
-              }
-              req.user = {
-                id: devUser.id,
-                email: devUser.email,
-                role: devUser.role,
-                sellerId,
-              };
-              return next();
-            }
-          }
-
-          // Fallback to active admin in development
-          const defaultAdmin = await db.orm.public.User.where({ role: USER_ROLES.ADMIN, isActive: true }).first();
-          if (defaultAdmin && (allowedRoles.length === 0 || allowedRoles.includes(defaultAdmin.role))) {
-            req.user = {
-              id: defaultAdmin.id,
-              email: defaultAdmin.email,
-              role: defaultAdmin.role,
-              sellerId: null,
-            };
-            return next();
-          }
-        }
+      } catch {
         throw new AppError("Invalid or expired authentication token", 401);
       }
 
-      // Check if user still exists and is active
-      const user = await db.orm.public.User.where({ id: decoded.id }).first();
+      // Check if user still exists and is active (seller profile joined in the same query)
+      const user = await loadAuthUser(decoded.id);
       if (!user) {
         throw new AppError("User account no longer exists", 401);
       }
@@ -85,8 +57,7 @@ export const authGuard = (...allowedRoles: string[]) => {
 
       // Attach sellerId if user is a seller
       if (user.role === "SELLER") {
-        const sellerProfile = await db.orm.public.SellerProfile.where({ userId: user.id }).first();
-        decoded.sellerId = sellerProfile ? sellerProfile.id : null;
+        decoded.sellerId = user.sellerProfile?.id ?? null;
       }
 
       // Check role authorization
@@ -118,11 +89,10 @@ export const optionalAuth = () => {
         if (token) {
           try {
             const decoded = verifyAccessToken(token);
-            const user = await db.orm.public.User.where({ id: decoded.id }).first();
+            const user = await loadAuthUser(decoded.id);
             if (user && user.isActive) {
               if (user.role === "SELLER") {
-                const sellerProfile = await db.orm.public.SellerProfile.where({ userId: user.id }).first();
-                decoded.sellerId = sellerProfile ? sellerProfile.id : null;
+                decoded.sellerId = user.sellerProfile?.id ?? null;
               }
               req.user = decoded;
             }

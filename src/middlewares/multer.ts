@@ -1,5 +1,6 @@
-﻿import multer from "multer";
+import multer from "multer";
 import type { Request, Response, NextFunction } from "express";
+import { AppError } from "../errors/AppError.ts";
 
 /**
  * Set up Multer for handling file uploads in memory buffer
@@ -11,13 +12,14 @@ export const upload = multer({
   storage: storage,
   limits: {
     fileSize: 15 * 1024 * 1024, // 15MB limit per image
+    files: 10, // upload.any() accepts any field, so cap how many files one request can buffer in memory
   },
   fileFilter: (_req, file, cb) => {
     // Validate image mimetype
     if (file.mimetype.startsWith("image/")) {
       cb(null, true);
     } else {
-      cb(new Error("Only image files (jpeg, png, webp, gif, svg, etc.) are allowed!"));
+      cb(new AppError("Only image files (jpeg, png, webp, gif, svg, etc.) are allowed!", 400));
     }
   },
 });
