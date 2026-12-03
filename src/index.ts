@@ -81,35 +81,37 @@ app.use(notFoundHandler);
 app.use(globalErrorHandler);
 
 /**
- * Start Express HTTP Server
+ * Start Express HTTP Server (skipped in Vercel serverless runtime)
  */
-const server = app.listen(ENV.PORT, () => {
-  console.log(`\n======================================================`);
-  console.log(`🚀 Shopora E-Commerce Backend Server Live`);
-  console.log(`🌐 Server URL: http://localhost:${ENV.PORT}`);
-  console.log(`📡 Health Check: http://localhost:${ENV.PORT}/api/health`);
-  console.log(`⚙️  Environment: ${ENV.NODE_ENV}`);
-  console.log(`======================================================\n`);
-});
-
-/**
- * Graceful Process Teardown
- */
-const shutdown = async () => {
-  console.log("\nInitiating graceful shutdown...");
-  server.close(async () => {
-    console.log("HTTP server closed.");
-    try {
-      await db.close();
-      console.log("Database connection pool terminated.");
-    } catch (e) {
-      console.error("Error closing database:", e);
-    }
-    process.exit(0);
+if (!process.env.VERCEL) {
+  const server = app.listen(ENV.PORT, () => {
+    console.log(`\n======================================================`);
+    console.log(`🚀 Shopora E-Commerce Backend Server Live`);
+    console.log(`🌐 Server URL: http://localhost:${ENV.PORT}`);
+    console.log(`📡 Health Check: http://localhost:${ENV.PORT}/api/health`);
+    console.log(`⚙️  Environment: ${ENV.NODE_ENV}`);
+    console.log(`======================================================\n`);
   });
-};
 
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+  /**
+   * Graceful Process Teardown
+   */
+  const shutdown = async () => {
+    console.log("\nInitiating graceful shutdown...");
+    server.close(async () => {
+      console.log("HTTP server closed.");
+      try {
+        await db.close();
+        console.log("Database connection pool terminated.");
+      } catch (e) {
+        console.error("Error closing database:", e);
+      }
+      process.exit(0);
+    });
+  };
+
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
 
 export default app;
