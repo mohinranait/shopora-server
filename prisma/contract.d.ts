@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'565cc4d6433ca3af905bb1fc9ed9e2f8102899793cbcc3bc36f3b710c6dd23a3'>;
+  StorageHashBase<'b58a5d5c6588f5a325c646c317036d5509e85fd830b8286c1d25b1761890ceef'>;
 export type ExecutionHash =
   ExecutionHashBase<'5893d5883ad3defd495818abc9da068be774f01db5143bdcabede87852d91089'>;
 export type ProfileHash =
@@ -549,11 +549,16 @@ export type FieldOutputTypes = {
       readonly businessAddress: CodecTypes['pg/text@1']['output'] | null;
       readonly commissionRate: Numeric<5, 2> | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly gaApiSecret: CodecTypes['pg/text@1']['output'] | null;
+      readonly gaMeasurementId: CodecTypes['pg/text@1']['output'] | null;
       readonly holidayMessage: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly isHolidayMode: CodecTypes['pg/bool@1']['output'];
       readonly isVerified: CodecTypes['pg/bool@1']['output'];
       readonly logoId: CodecTypes['pg/text@1']['output'] | null;
+      readonly metaCapiToken: CodecTypes['pg/text@1']['output'] | null;
+      readonly metaPixelId: CodecTypes['pg/text@1']['output'] | null;
+      readonly metaTestEventCode: CodecTypes['pg/text@1']['output'] | null;
       readonly nidOrTradeLicense: CodecTypes['pg/text@1']['output'] | null;
       readonly phone: CodecTypes['pg/text@1']['output'] | null;
       readonly rejectionReason: CodecTypes['pg/text@1']['output'] | null;
@@ -988,11 +993,16 @@ export type FieldInputTypes = {
       readonly businessAddress: CodecTypes['pg/text@1']['input'] | null;
       readonly commissionRate: CodecTypes['pg/numeric@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly gaApiSecret: CodecTypes['pg/text@1']['input'] | null;
+      readonly gaMeasurementId: CodecTypes['pg/text@1']['input'] | null;
       readonly holidayMessage: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly isHolidayMode: CodecTypes['pg/bool@1']['input'];
       readonly isVerified: CodecTypes['pg/bool@1']['input'];
       readonly logoId: CodecTypes['pg/text@1']['input'] | null;
+      readonly metaCapiToken: CodecTypes['pg/text@1']['input'] | null;
+      readonly metaPixelId: CodecTypes['pg/text@1']['input'] | null;
+      readonly metaTestEventCode: CodecTypes['pg/text@1']['input'] | null;
       readonly nidOrTradeLicense: CodecTypes['pg/text@1']['input'] | null;
       readonly phone: CodecTypes['pg/text@1']['input'] | null;
       readonly rejectionReason: CodecTypes['pg/text@1']['input'] | null;
@@ -1427,11 +1437,16 @@ export type StorageColumnTypes = {
       readonly businessAddress: CodecTypes['pg/text@1']['output'] | null;
       readonly commissionRate: Numeric<5, 2> | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly gaApiSecret: CodecTypes['pg/text@1']['output'] | null;
+      readonly gaMeasurementId: CodecTypes['pg/text@1']['output'] | null;
       readonly holidayMessage: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly isHolidayMode: CodecTypes['pg/bool@1']['output'];
       readonly isVerified: CodecTypes['pg/bool@1']['output'];
       readonly logoId: CodecTypes['pg/text@1']['output'] | null;
+      readonly metaCapiToken: CodecTypes['pg/text@1']['output'] | null;
+      readonly metaPixelId: CodecTypes['pg/text@1']['output'] | null;
+      readonly metaTestEventCode: CodecTypes['pg/text@1']['output'] | null;
       readonly nidOrTradeLicense: CodecTypes['pg/text@1']['output'] | null;
       readonly phone: CodecTypes['pg/text@1']['output'] | null;
       readonly rejectionReason: CodecTypes['pg/text@1']['output'] | null;
@@ -1866,11 +1881,16 @@ export type StorageColumnInputTypes = {
       readonly businessAddress: CodecTypes['pg/text@1']['input'] | null;
       readonly commissionRate: CodecTypes['pg/numeric@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly gaApiSecret: CodecTypes['pg/text@1']['input'] | null;
+      readonly gaMeasurementId: CodecTypes['pg/text@1']['input'] | null;
       readonly holidayMessage: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly isHolidayMode: CodecTypes['pg/bool@1']['input'];
       readonly isVerified: CodecTypes['pg/bool@1']['input'];
       readonly logoId: CodecTypes['pg/text@1']['input'] | null;
+      readonly metaCapiToken: CodecTypes['pg/text@1']['input'] | null;
+      readonly metaPixelId: CodecTypes['pg/text@1']['input'] | null;
+      readonly metaTestEventCode: CodecTypes['pg/text@1']['input'] | null;
       readonly nidOrTradeLicense: CodecTypes['pg/text@1']['input'] | null;
       readonly phone: CodecTypes['pg/text@1']['input'] | null;
       readonly rejectionReason: CodecTypes['pg/text@1']['input'] | null;
@@ -2409,11 +2429,16 @@ export namespace Models {
     businessAddress: CodecTypes['pg/text@1']['output'] | null;
     commissionRate: Numeric<5, 2> | null;
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    gaApiSecret: CodecTypes['pg/text@1']['output'] | null;
+    gaMeasurementId: CodecTypes['pg/text@1']['output'] | null;
     holidayMessage: CodecTypes['pg/text@1']['output'] | null;
     id: CodecTypes['pg/text@1']['output'];
     isHolidayMode: CodecTypes['pg/bool@1']['output'];
     isVerified: CodecTypes['pg/bool@1']['output'];
     logoId: CodecTypes['pg/text@1']['output'] | null;
+    metaCapiToken: CodecTypes['pg/text@1']['output'] | null;
+    metaPixelId: CodecTypes['pg/text@1']['output'] | null;
+    metaTestEventCode: CodecTypes['pg/text@1']['output'] | null;
     nidOrTradeLicense: CodecTypes['pg/text@1']['output'] | null;
     phone: CodecTypes['pg/text@1']['output'] | null;
     rejectionReason: CodecTypes['pg/text@1']['output'] | null;
@@ -5725,6 +5750,18 @@ type ContractBase = Omit<
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly many: false;
                 };
+                readonly gaApiSecret: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly gaMeasurementId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly holidayMessage: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -5758,6 +5795,24 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly logoId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly metaCapiToken: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly metaPixelId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly metaTestEventCode: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -9564,6 +9619,14 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                 };
               };
+              readonly gaApiSecret: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly gaMeasurementId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly holidayMessage: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -9581,6 +9644,18 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly logoId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly metaCapiToken: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly metaPixelId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly metaTestEventCode: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -9749,11 +9824,16 @@ type ContractBase = Omit<
                 readonly businessAddress: { readonly column: 'businessAddress' };
                 readonly commissionRate: { readonly column: 'commissionRate' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly gaApiSecret: { readonly column: 'gaApiSecret' };
+                readonly gaMeasurementId: { readonly column: 'gaMeasurementId' };
                 readonly holidayMessage: { readonly column: 'holidayMessage' };
                 readonly id: { readonly column: 'id' };
                 readonly isHolidayMode: { readonly column: 'isHolidayMode' };
                 readonly isVerified: { readonly column: 'isVerified' };
                 readonly logoId: { readonly column: 'logoId' };
+                readonly metaCapiToken: { readonly column: 'metaCapiToken' };
+                readonly metaPixelId: { readonly column: 'metaPixelId' };
+                readonly metaTestEventCode: { readonly column: 'metaTestEventCode' };
                 readonly nidOrTradeLicense: { readonly column: 'nidOrTradeLicense' };
                 readonly phone: { readonly column: 'phone' };
                 readonly rejectionReason: { readonly column: 'rejectionReason' };

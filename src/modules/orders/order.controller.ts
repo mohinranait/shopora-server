@@ -2,11 +2,13 @@ import type { Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync.ts";
 import { sendResponse } from "../../utils/sendResponse.ts";
 import { OrderService } from "./order.service.ts";
+import { extractRequestTrackingMeta } from "../tracking/tracking.controller.ts";
 
 export const createOrder = catchAsync(async (req: Request, res: Response) => {
   const userId = req.user ? req.user.id : null;
   const sessionId = req.headers["x-session-id"] as string | undefined;
-  const result = await OrderService.createOrder(userId, req.body, sessionId);
+  const trackingMeta = extractRequestTrackingMeta(req);
+  const result = await OrderService.createOrder(userId, req.body, sessionId, trackingMeta);
 
   sendResponse(res, {
     statusCode: 201,

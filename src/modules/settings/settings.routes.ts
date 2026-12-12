@@ -5,8 +5,11 @@ import { USER_ROLES } from "../../constants/index.ts";
 
 const router = Router();
 
-// Public: Get dynamic website settings
+// Public: Get public-safe website settings (excludes CAPI/MP secrets)
 router.get("/", SettingsController.getAllSettings);
+
+// Admin: Get full settings including server-side tracking secrets
+router.get("/admin", authGuard(USER_ROLES.ADMIN), SettingsController.getAdminSettings);
 
 // Admin: Update website settings
 router.patch(

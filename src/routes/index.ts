@@ -20,6 +20,7 @@ import { SliderRoutes } from "../modules/sliders/slider.routes.ts";
 import { NotificationRoutes } from "../modules/notifications/notification.routes.ts";
 import { QuestionRoutes } from "../modules/questions/question.routes.ts";
 import { LogisticsRoutes } from "../modules/logistics/logistics.routes.ts";
+import { TrackingRoutes } from "../modules/tracking/tracking.routes.ts";
 
 const router = Router();
 
@@ -45,6 +46,7 @@ const moduleRoutes = [
   { path: "/returns", route: ReturnRoutes },
   { path: "/media", route: mediaRoutes },
   { path: "/notifications", route: NotificationRoutes },
+  { path: "/tracking", route: TrackingRoutes },
 ];
 
 for (const { path, route } of moduleRoutes) {

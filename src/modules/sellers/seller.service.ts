@@ -9,6 +9,7 @@ import {
 import { slugify } from "../../utils/slugify.ts";
 import { firstRow } from "../../utils/rawQuery.ts";
 import { toPaisa, toTaka, paisaToTaka, toDbRateOrNull } from "../../utils/money.ts";
+import { getPublicSettings } from "../settings/settings.service.ts";
 import type { IUseMediaWithMedia, IMediaRecord } from "../brands/brand.interface.ts";
 import type {
   IPublicStoreFilters,
@@ -35,6 +36,9 @@ export const getStoreBySlug = async (storeSlug: string) => {
     throw new AppError("This store is currently unavailable", 404);
   }
 
+  const settings = await getPublicSettings().catch(() => ({} as Record<string, any>));
+  const vendorPixelsEnabled = settings.enable_vendor_pixels !== false;
+
   // Fetch approved & published products from this seller
   const products = await db.orm.public.Product
     .where({ sellerId: seller.id })
@@ -56,6 +60,8 @@ export const getStoreBySlug = async (storeSlug: string) => {
       phone: seller.phone,
       businessAddress: seller.businessAddress,
       isVerified: seller.isVerified,
+      metaPixelId: vendorPixelsEnabled ? seller.metaPixelId ?? null : null,
+      gaMeasurementId: vendorPixelsEnabled ? seller.gaMeasurementId ?? null : null,
       createdAt: seller.createdAt,
     },
     products,
@@ -174,8 +180,12 @@ export const getPublicStoreBySlug = async (storeSlug: string) => {
     throw new AppError("Seller store not found", 404);
   }
 
-  const stats = await getStoreStats([seller.id]);
+  const [stats, settings] = await Promise.all([
+    getStoreStats([seller.id]),
+    getPublicSettings().catch(() => ({} as Record<string, any>)),
+  ]);
   const sStats = stats.get(seller.id);
+  const vendorPixelsEnabled = settings.enable_vendor_pixels !== false;
 
   return {
     id: seller.id,
@@ -188,6 +198,8 @@ export const getPublicStoreBySlug = async (storeSlug: string) => {
     storeDescription: seller.storeDescription ?? null,
     businessAddress: seller.businessAddress ?? null,
     isVerified: Boolean(seller.isVerified),
+    metaPixelId: vendorPixelsEnabled ? seller.metaPixelId ?? null : null,
+    gaMeasurementId: vendorPixelsEnabled ? seller.gaMeasurementId ?? null : null,
     createdAt: seller.createdAt,
     productCount: sStats?.productCount ?? 0,
     totalSold: sStats?.totalSold ?? 0,
@@ -309,6 +321,15 @@ export const updateSellerProfile = async (
   if (payload.bkashOrNagad !== undefined) updateData.bkashOrNagad = payload.bkashOrNagad;
   if (payload.isHolidayMode !== undefined) updateData.isHolidayMode = Boolean(payload.isHolidayMode);
   if (payload.holidayMessage !== undefined) updateData.holidayMessage = payload.holidayMessage || null;
+  if (payload.metaPixelId !== undefined) updateData.metaPixelId = payload.metaPixelId?.trim() || null;
+  if (payload.metaCapiToken !== undefined) updateData.metaCapiToken = payload.metaCapiToken?.trim() || null;
+  if (payload.metaTestEventCode !== undefined) {
+    updateData.metaTestEventCode = payload.metaTestEventCode?.trim() || null;
+  }
+  if (payload.gaMeasurementId !== undefined) {
+    updateData.gaMeasurementId = payload.gaMeasurementId?.trim() || null;
+  }
+  if (payload.gaApiSecret !== undefined) updateData.gaApiSecret = payload.gaApiSecret?.trim() || null;
 
   return await db.orm.public.SellerProfile.where({ id: seller.id }).update(updateData);
 };

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { db } from "../../config/db.ts";
 import { AppError } from "../../errors/AppError.ts";
 import { hashPassword } from "../../utils/hash.ts";
@@ -17,6 +18,7 @@ import {
 import { ENV } from "../../config/env.ts";
 import { adjustWallet, transitionEscrow } from "../payouts/wallet.ts";
 import { getAllSettings } from "../settings/settings.service.ts";
+import { TrackingService } from "../tracking/tracking.service.ts";
 import { toPaisa, toTaka, paisaToTaka, fromPaisa, percentOfPaisa, toDb, toDbOrNull, toDbRate } from "../../utils/money.ts";
 
 import type {
@@ -319,7 +321,8 @@ export const quoteOrder = async (items: IOrderItemInput[], couponCode?: string) 
 export const createOrder = async (
   userId: string | { id?: string } | null,
   payload: ICreateOrderPayload,
-  sessionId?: string
+  sessionId?: string,
+  trackingMeta?: { clientIp?: string; clientUserAgent?: string }
 ) => {
   if (payload.items.length === 0) {
     throw new AppError("Cannot place an order with zero items", 400);
@@ -374,7 +377,10 @@ export const createOrder = async (
   }
 
   // 5. Execute Order Placement in Database Transaction
-  return await db.transaction(async (tx) => {
+  const trackingEventId = payload.tracking?.eventId || crypto.randomUUID();
+  const vendorPixelsEnabled = settings.enable_vendor_pixels !== false;
+
+  const { order, resolvedUserId: finalUserId, subOrdersSummary } = await db.transaction(async (tx) => {
     // 5.0. Resolve or Auto-Create User linked by Phone Number
     let resolvedUserId: string | null = typeof userId === "object" && userId !== null ? (userId as any).id ?? null : userId;
 
@@ -477,11 +483,23 @@ export const createOrder = async (
     // Seller profiles for every vendor in the cart, fetched once
     const sellerIds = [...new Set(validatedItems.map((it) => it.sellerId).filter((id): id is string => Boolean(id)))];
     const sellerProfiles = sellerIds.length > 0
-      ? await tx.orm.public.SellerProfile.where((sp) => sp.id.in(sellerIds)).select("id", "userId", "commissionRate").all()
+      ? await tx.orm.public.SellerProfile.where((sp) => sp.id.in(sellerIds)).select("id", "userId", "commissionRate", "metaPixelId", "gaMeasurementId").all()
       : [];
     const sellerProfileMap = new Map(sellerProfiles.map((sp) => [sp.id, sp]));
     // Notifications are collected and written in one insert at the end
     const notifications: { userId: string; title: string; message: string; type: string; link: string }[] = [];
+    const subOrdersSummary: Array<{
+      id: string;
+      subOrderNumber: string;
+      sellerId: string | null;
+      isPlatformOwned: boolean;
+      subtotal: number;
+      shippingFee: number;
+      totalAmount: number;
+      metaPixelId: string | null;
+      gaMeasurementId: string | null;
+      items: Array<{ id: string; name: string; variant: string | null; price: number; quantity: number }>;
+    }> = [];
 
     let vendorIndex = 1;
     for (const [groupKey, groupItems] of vendorGroups.entries()) {
@@ -552,7 +570,27 @@ export const createOrder = async (
       }
 
       // Notify Seller if third-party vendor
-      const sellerUserId = sellerId ? sellerProfileMap.get(sellerId)?.userId : undefined;
+      const sellerProfile = sellerId ? sellerProfileMap.get(sellerId) : undefined;
+      const sellerUserId = sellerProfile?.userId;
+      subOrdersSummary.push({
+        id: subOrder.id,
+        subOrderNumber,
+        sellerId,
+        isPlatformOwned,
+        subtotal: paisaToTaka(groupSubtotal),
+        shippingFee: paisaToTaka(packageShippingFee),
+        totalAmount: paisaToTaka(groupSubtotal + packageShippingFee),
+        metaPixelId: vendorPixelsEnabled && !isPlatformOwned ? sellerProfile?.metaPixelId ?? null : null,
+        gaMeasurementId: vendorPixelsEnabled && !isPlatformOwned ? sellerProfile?.gaMeasurementId ?? null : null,
+        items: groupItems.map((it) => ({
+          id: it.productId,
+          name: it.productName,
+          variant: it.variantTitle,
+          price: it.price,
+          quantity: it.quantity,
+        })),
+      });
+
       if (!isPlatformOwned && sellerUserId) {
         notifications.push({
           userId: sellerUserId,
@@ -599,8 +637,59 @@ export const createOrder = async (
       await tx.orm.public.CartItem.where({ sessionId }).deleteAll();
     }
 
-    return order;
+    return { order, resolvedUserId, subOrdersSummary };
   });
+
+  // 6. Fire Server-Side Purchase Tracking (Meta CAPI + GA4 Measurement Protocol) non-blocking after DB commit
+  void TrackingService.dispatchOrderPurchaseTracking({
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    userId: finalUserId,
+    customerName: payload.shippingAddress?.fullName ?? null,
+    customerEmail: payload.guestEmail ?? payload.shippingAddress?.email ?? null,
+    customerPhone: normalizedPhone,
+    city: payload.shippingAddress?.city ?? null,
+    state: payload.shippingAddress?.state ?? null,
+    country: payload.shippingAddress?.country ?? "Bangladesh",
+    couponCode: appliedCouponCode,
+    subtotal,
+    shippingFee,
+    tax,
+    totalAmount,
+    items: validatedItems.map((it) => ({
+      id: it.productId,
+      name: it.productName,
+      variant: it.variantTitle,
+      price: it.price,
+      quantity: it.quantity,
+    })),
+    subOrders: subOrdersSummary.map((so) => ({
+      subOrderNumber: so.subOrderNumber,
+      sellerId: so.sellerId,
+      isPlatformOwned: so.isPlatformOwned,
+      subtotal: so.subtotal,
+      shippingFee: so.shippingFee,
+      totalAmount: so.totalAmount,
+      items: so.items,
+    })),
+    context: {
+      eventId: trackingEventId,
+      fbp: payload.tracking?.fbp,
+      fbc: payload.tracking?.fbc,
+      gaClientId: payload.tracking?.gaClientId,
+      sourceUrl: payload.tracking?.sourceUrl,
+      clientIp: trackingMeta?.clientIp,
+      clientUserAgent: trackingMeta?.clientUserAgent,
+    },
+  }).catch((err) => {
+    console.error("[Tracking] Order purchase dispatch error:", err);
+  });
+
+  return {
+    ...order,
+    trackingEventId,
+    subOrders: subOrdersSummary,
+  };
 };
 
 /* ============================================================

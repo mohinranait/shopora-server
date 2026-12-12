@@ -168,12 +168,32 @@ export const DEFAULT_SETTINGS: Record<string, { value: any; group: string; descr
   google_analytics_id: {
     value: "",
     group: "SEO",
-    description: "Google Analytics 4 Measurement ID",
+    description: "Google Analytics 4 Measurement ID (G-XXXXXXXXXX)",
+  },
+  ga_api_secret: {
+    value: "",
+    group: "SEO",
+    description: "Google Analytics 4 Measurement Protocol API Secret (Server-Side)",
   },
   facebook_pixel_id: {
     value: "",
     group: "SEO",
     description: "Meta / Facebook Pixel ID",
+  },
+  facebook_capi_token: {
+    value: "",
+    group: "SEO",
+    description: "Meta Conversions API (CAPI) Access Token (Server-Side)",
+  },
+  facebook_test_event_code: {
+    value: "",
+    group: "SEO",
+    description: "Optional Meta Events Manager Test Event Code",
+  },
+  enable_vendor_pixels: {
+    value: true,
+    group: "SEO",
+    description: "Allow verified vendors to track their own products, stores & sub-orders via Pixel/GA4",
   },
   social_facebook: {
     value: "https://facebook.com/shopora.bd",
@@ -244,8 +264,14 @@ const loadSettings = async () => {
   return result;
 };
 
+const PRIVATE_SETTING_KEYS = new Set([
+  "facebook_capi_token",
+  "facebook_test_event_code",
+  "ga_api_secret",
+]);
+
 /**
- * Get all public website settings as a key-value dictionary.
+ * Get all website settings (including private CAPI/MP credentials for server-side/Admin use).
  * Ensures any missing settings from DEFAULT_SETTINGS are automatically backfilled.
  */
 export const getAllSettings = async () => {
@@ -253,6 +279,20 @@ export const getAllSettings = async () => {
     settingsCache = { value: await loadSettings(), expiresAt: Date.now() + SETTINGS_TTL_MS };
   }
   return { ...settingsCache.value };
+};
+
+/**
+ * Get public-safe website settings (strips private server-side API tokens/secrets).
+ */
+export const getPublicSettings = async () => {
+  const all = await getAllSettings();
+  const safe: Record<string, any> = {};
+  for (const [key, value] of Object.entries(all)) {
+    if (!PRIVATE_SETTING_KEYS.has(key)) {
+      safe[key] = value;
+    }
+  }
+  return safe;
 };
 
 /**
@@ -280,5 +320,6 @@ export const updateSettings = async (payload: Record<string, any>) => {
 
 export const SettingsService = {
   getAllSettings,
+  getPublicSettings,
   updateSettings,
 };

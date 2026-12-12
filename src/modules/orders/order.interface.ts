@@ -42,6 +42,14 @@ export interface IPricedLine {
   isFreeShipping: boolean;
 }
 
+export interface IOrderTrackingInput {
+  eventId?: string;
+  fbp?: string;
+  fbc?: string;
+  gaClientId?: string;
+  sourceUrl?: string;
+}
+
 export interface ICreateOrderPayload {
   items: IOrderItemInput[];
   shippingAddress: IShippingAddress;
@@ -51,6 +59,7 @@ export interface ICreateOrderPayload {
   notes?: string;
   guestEmail?: string;
   guestPhone?: string;
+  tracking?: IOrderTrackingInput;
 }
 
 export interface IOrderRequester {

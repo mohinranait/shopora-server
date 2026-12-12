@@ -25,8 +25,14 @@ export interface IUpdateSellerProfilePayload {
   bankAccountNumber?: string | null;
   bankRouting?: string | null;
   bkashOrNagad?: string | null;
+  bankAccountDetails?: string | null;
   isHolidayMode?: boolean;
   holidayMessage?: string | null;
+  metaPixelId?: string | null;
+  metaCapiToken?: string | null;
+  metaTestEventCode?: string | null;
+  gaMeasurementId?: string | null;
+  gaApiSecret?: string | null;
 }
 
 export interface ISellerProfileRecord {

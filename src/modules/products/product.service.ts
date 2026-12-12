@@ -5,6 +5,7 @@ import { toPaisa, toTaka, paisaToTaka, percentOfPaisa, toDb, toDbOrNull, MAX_MON
 const clampMoney = (v: number) => Math.max(-MAX_MONEY, Math.min(MAX_MONEY, v));
 import { AppError } from "../../errors/AppError.ts";
 import { slugify, generateSKU } from "../../utils/slugify.ts";
+import { getPublicSettings } from "../settings/settings.service.ts";
 import {
   PRODUCT_APPROVAL_STATUS,
   PRODUCT_STATUS,
@@ -169,6 +170,20 @@ const buildProductQuery = (
   return query;
 };
 
+const sanitizePublicSeller = (seller: any, vendorPixelsEnabled: boolean) => {
+  if (!seller) return null;
+  return {
+    id: seller.id,
+    storeName: seller.storeName,
+    storeSlug: seller.storeSlug,
+    logo: seller.logo ?? null,
+    storeLogo: seller.logo?.media?.url ?? seller.storeLogo ?? null,
+    isVerified: Boolean(seller.isVerified),
+    metaPixelId: vendorPixelsEnabled ? seller.metaPixelId ?? null : null,
+    gaMeasurementId: vendorPixelsEnabled ? seller.gaMeasurementId ?? null : null,
+  };
+};
+
 /**
  * Get Paginated and Filtered Products List
  */
@@ -212,11 +227,17 @@ export const getAllProducts = async (filters: IProductFilterOptions) => {
       .all(),
   ]);
   const total = Number(countResult.total) || 0;
+  const publicSettings = isPublic
+    ? await getPublicSettings().catch(() => ({} as Record<string, any>))
+    : ({} as Record<string, any>);
+  const vendorPixelsEnabled = publicSettings.enable_vendor_pixels !== false;
 
   const populatedProducts = (products as any[]).map((prod: any) => {
-    // Public listings don't need the long description or internal cost price
-    const { description, costPrice, ...rest } = prod;
-    return isPublic ? rest : prod;
+    // Public listings don't need the long description, internal cost price, or private seller fields
+    const { description, costPrice, seller, ...rest } = prod;
+    return isPublic
+      ? { ...rest, seller: sanitizePublicSeller(seller, vendorPixelsEnabled) }
+      : prod;
   });
 
   return {
@@ -416,17 +437,24 @@ export const populateProductDetails = async (rawProduct: any, requestingUser?: a
     };
   });
 
-  const reviews = await db.orm.public.ProductReview
-    .where({ productId: product.id })
-    .where({ isApproved: true })
-    .orderBy((r) => r.createdAt.desc())
-    .limit(10)
-    .all();
+  const [reviews, publicSettings] = await Promise.all([
+    db.orm.public.ProductReview
+      .where({ productId: product.id })
+      .where({ isApproved: true })
+      .orderBy((r) => r.createdAt.desc())
+      .limit(10)
+      .all(),
+    getPublicSettings().catch(() => ({} as Record<string, any>)),
+  ]);
+
+  const vendorPixelsEnabled = publicSettings.enable_vendor_pixels !== false;
+  const sanitizedSeller = sanitizePublicSeller(product.seller, vendorPixelsEnabled);
 
   const sanitizedProduct = isOwner || isAdmin ? product : { ...product, costPrice: undefined };
 
   return {
     ...sanitizedProduct,
+    seller: sanitizedSeller,
     images,
     selectedAttributes,
     variants,

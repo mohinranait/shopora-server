@@ -4245,6 +4245,20 @@
                   "kind": "scalar"
                 }
               },
+              "gaApiSecret": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "gaMeasurementId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "holidayMessage": {
                 "nullable": true,
                 "type": {
@@ -4274,6 +4288,27 @@
                 }
               },
               "logoId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "metaCapiToken": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "metaPixelId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "metaTestEventCode": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -4525,6 +4560,12 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "gaApiSecret": {
+                  "column": "gaApiSecret"
+                },
+                "gaMeasurementId": {
+                  "column": "gaMeasurementId"
+                },
                 "holidayMessage": {
                   "column": "holidayMessage"
                 },
@@ -4539,6 +4580,15 @@
                 },
                 "logoId": {
                   "column": "logoId"
+                },
+                "metaCapiToken": {
+                  "column": "metaCapiToken"
+                },
+                "metaPixelId": {
+                  "column": "metaPixelId"
+                },
+                "metaTestEventCode": {
+                  "column": "metaTestEventCode"
                 },
                 "nidOrTradeLicense": {
                   "column": "nidOrTradeLicense"
@@ -9807,6 +9857,16 @@
                   },
                   "nullable": false
                 },
+                "gaApiSecret": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "gaMeasurementId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "holidayMessage": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -9836,6 +9896,21 @@
                   "nullable": false
                 },
                 "logoId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "metaCapiToken": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "metaPixelId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "metaTestEventCode": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -11167,7 +11242,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "565cc4d6433ca3af905bb1fc9ed9e2f8102899793cbcc3bc36f3b710c6dd23a3"
+    "storageHash": "b58a5d5c6588f5a325c646c317036d5509e85fd830b8286c1d25b1761890ceef"
   },
   "execution": {
     "executionHash": "5893d5883ad3defd495818abc9da068be774f01db5143bdcabede87852d91089",

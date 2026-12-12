@@ -21,6 +21,11 @@ model SellerProfile {
   verifiedAt        TimestamptzString?
   isHolidayMode     Boolean                    @default(false)
   holidayMessage    String?
+  metaPixelId       String?
+  metaCapiToken     String?
+  metaTestEventCode String?
+  gaMeasurementId   String?
+  gaApiSecret       String?
   products          Product[]
   subOrders         SubOrder[]
   wallet            SellerWallet?

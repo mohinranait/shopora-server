@@ -42,6 +42,15 @@ export const createOrderSchema = z.object({
     notes: z.string().optional(),
     guestEmail: z.string().email().optional(),
     guestPhone: z.string().optional(),
+    tracking: z
+      .object({
+        eventId: z.string().max(120).optional(),
+        fbp: z.string().max(255).optional(),
+        fbc: z.string().max(255).optional(),
+        gaClientId: z.string().max(120).optional(),
+        sourceUrl: z.string().max(1000).optional(),
+      })
+      .optional(),
   }),
 });
 
