@@ -4,7 +4,7 @@ model Attribute {
   id                     String                         @id @default(uuid())
   name                   String                         @unique // e.g. "Color", "Size", "Storage", "Material"
   slug                   String                         @unique // e.g. "color", "size", "storage", "material"
-  type                   String                         @default("SELECT") // "TEXT" | "COLOR" | "BUTTON" | "SELECT" | "RADIO"
+  type                   String                         @default("SELECT") // "TEXT" | "COLOR" | "IMAGE_SWATCH" | "BUTTON" | "SELECT" | "RADIO"
   description            String?
   isActive               Boolean                        @default(true)
   displayOrder           Int                            @default(0)
@@ -21,12 +21,15 @@ model AttributeValue {
   attribute              Attribute                      @relation(fields: [attributeId], references: [id], onDelete: Cascade)
   value                  String                         // e.g. "Red", "Blue", "XL", "128GB"
   colorCode              String?                        // e.g. "#FF0000" for visual color swatches
+  imageId                String?                        // Optional default swatch image (e.g. reusable pattern/finish)
+  image                  UseMedia?                      @relation("AttributeValueImage", fields: [imageId], references: [id], onDelete: SetNull)
   displayOrder           Int                            @default(0)
   productAttributeValues ProductAttributeValue[]
   variantAttributeValues ProductVariantAttributeValue[]
   createdAt              TimestamptzString              @default(now())
 
   @@index([attributeId])
+  @@index([imageId])
 }
 
 model ProductAttribute {
@@ -49,11 +52,14 @@ model ProductAttributeValue {
   productAttribute   ProductAttribute @relation(fields: [productAttributeId], references: [id], onDelete: Cascade)
   attributeValueId   String?
   attributeValue     AttributeValue?  @relation(fields: [attributeValueId], references: [id], onDelete: SetNull)
+  swatchImageId      String?          // Per-product swatch image override (e.g. printed shirt, shade photo)
+  swatchImage        UseMedia?        @relation("ProductAttributeValueSwatch", fields: [swatchImageId], references: [id], onDelete: SetNull)
   customValue        String?          // For non-predefined custom specifications
   createdAt          TimestamptzString @default(now())
 
   @@index([productAttributeId])
   @@index([attributeValueId])
+  @@index([swatchImageId])
 }
 
 model ProductVariantAttributeValue {

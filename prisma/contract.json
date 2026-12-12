@@ -475,6 +475,13 @@
                   "kind": "scalar"
                 }
               },
+              "imageId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "value": {
                 "nullable": false,
                 "type": {
@@ -497,6 +504,22 @@
                 },
                 "to": {
                   "model": "Attribute",
+                  "namespace": "public"
+                }
+              },
+              "image": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "imageId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "UseMedia",
                   "namespace": "public"
                 }
               },
@@ -547,6 +570,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "imageId": {
+                  "column": "imageId"
                 },
                 "value": {
                   "column": "value"
@@ -3064,6 +3090,13 @@
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
+              },
+              "swatchImageId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -3098,6 +3131,22 @@
                   "model": "ProductAttribute",
                   "namespace": "public"
                 }
+              },
+              "swatchImage": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "swatchImageId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "UseMedia",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -3116,6 +3165,9 @@
                 },
                 "productAttributeId": {
                   "column": "productAttributeId"
+                },
+                "swatchImageId": {
+                  "column": "swatchImageId"
                 }
               },
               "namespaceId": "public",
@@ -5294,6 +5346,21 @@
               }
             },
             "relations": {
+              "attributeValues": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "imageId"
+                  ]
+                },
+                "to": {
+                  "model": "AttributeValue",
+                  "namespace": "public"
+                }
+              },
               "bannersMain": {
                 "cardinality": "1:N",
                 "on": {
@@ -5367,6 +5434,21 @@
                 },
                 "to": {
                   "model": "Media",
+                  "namespace": "public"
+                }
+              },
+              "productAttributeValueSwatches": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "swatchImageId"
+                  ]
+                },
+                "to": {
+                  "model": "ProductAttributeValue",
                   "namespace": "public"
                 }
               },
@@ -6381,6 +6463,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "imageId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "value": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -6407,6 +6494,26 @@
                     "namespaceId": "public",
                     "tableName": "Attribute"
                   }
+                },
+                {
+                  "index": {
+                    "name": "AttributeValue_imageId_idx_9d3c09ba"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "imageId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AttributeValue"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UseMedia"
+                  }
                 }
               ],
               "indexes": [
@@ -6416,6 +6523,14 @@
                   ],
                   "name": "AttributeValue_attributeId_idx_58ec5fae",
                   "prefix": "AttributeValue_attributeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "imageId"
+                  ],
+                  "name": "AttributeValue_imageId_idx_9d3c09ba",
+                  "prefix": "AttributeValue_imageId_idx",
                   "unique": false
                 }
               ],
@@ -8571,6 +8686,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "swatchImageId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -8613,6 +8733,26 @@
                     "namespaceId": "public",
                     "tableName": "AttributeValue"
                   }
+                },
+                {
+                  "index": {
+                    "name": "ProductAttributeValue_swatchImageId_idx_71a2b79f"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "swatchImageId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProductAttributeValue"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UseMedia"
+                  }
                 }
               ],
               "indexes": [
@@ -8630,6 +8770,14 @@
                   ],
                   "name": "ProductAttributeValue_productAttributeId_idx_dd3abedd",
                   "prefix": "ProductAttributeValue_productAttributeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "swatchImageId"
+                  ],
+                  "name": "ProductAttributeValue_swatchImageId_idx_71a2b79f",
+                  "prefix": "ProductAttributeValue_swatchImageId_idx",
                   "unique": false
                 }
               ],
@@ -11019,7 +11167,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2e5cfb0866311e00982b1201318dcf3631bf3f5e4b240516d5229328e71bd03b"
+    "storageHash": "565cc4d6433ca3af905bb1fc9ed9e2f8102899793cbcc3bc36f3b710c6dd23a3"
   },
   "execution": {
     "executionHash": "5893d5883ad3defd495818abc9da068be774f01db5143bdcabede87852d91089",

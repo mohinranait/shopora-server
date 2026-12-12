@@ -32,10 +32,12 @@ model UseMedia {
   seller          SellerProfile?             @relation(fields: [sellerId], references: [id], onDelete: SetNull)
 
   // Reverse relations to models using this media
-  productsMain    Product[]                  @relation("ProductMainImage")
-  productImages   ProductImage[]
-  productVariants ProductVariant[]
-  brands          Brand[]
+  productsMain                 Product[]               @relation("ProductMainImage")
+  productImages                ProductImage[]
+  productVariants              ProductVariant[]
+  attributeValues              AttributeValue[]        @relation("AttributeValueImage")
+  productAttributeValueSwatches ProductAttributeValue[] @relation("ProductAttributeValueSwatch")
+  brands                       Brand[]
   categories      Category[]
   bannersMain     Banner[]                   @relation("BannerDesktopImage")
   bannersMobile   Banner[]                   @relation("BannerMobileImage")

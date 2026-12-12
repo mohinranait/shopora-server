@@ -79,6 +79,7 @@ export interface IProductSelectedAttributeInput {
   attributeId: string;
   isVariation?: boolean;
   values: Array<string | number>;
+  swatchImages?: Record<string, string | null>;
 }
 
 export interface IProductCreateInput {

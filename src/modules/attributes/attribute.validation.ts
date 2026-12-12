@@ -6,7 +6,7 @@ import { z } from "zod";
 export const createAttributeSchema = z.object({
   body: z.object({
     name: z.string().min(2, "Attribute name must be at least 2 characters"), // e.g. "Color", "Size", "Storage"
-    type: z.enum(["TEXT", "COLOR", "BUTTON", "SELECT", "RADIO"]).default("SELECT"),
+    type: z.enum(["TEXT", "COLOR", "IMAGE_SWATCH", "BUTTON", "SELECT", "RADIO"]).default("SELECT"),
     description: z.string().optional(),
     displayOrder: z.number().int().default(0).optional(),
     isActive: z.boolean().default(true).optional(),
@@ -14,7 +14,8 @@ export const createAttributeSchema = z.object({
       .array(
         z.object({
           value: z.string().min(1, "Value cannot be empty"),
-          colorCode: z.string().optional(), // e.g. "#FF0000" for visual color swatches
+          colorCode: z.string().nullable().optional(), // e.g. "#FF0000" for visual color swatches
+          imageId: z.string().nullable().optional(), // Optional global swatch UseMedia ID
           displayOrder: z.number().int().default(0).optional(),
         })
       )
@@ -28,7 +29,7 @@ export const createAttributeSchema = z.object({
 export const updateAttributeSchema = z.object({
   body: z.object({
     name: z.string().min(2).optional(),
-    type: z.enum(["TEXT", "COLOR", "BUTTON", "SELECT", "RADIO"]).optional(),
+    type: z.enum(["TEXT", "COLOR", "IMAGE_SWATCH", "BUTTON", "SELECT", "RADIO"]).optional(),
     description: z.string().optional(),
     displayOrder: z.number().int().optional(),
     isActive: z.boolean().optional(),
@@ -41,7 +42,8 @@ export const updateAttributeSchema = z.object({
 export const createAttributeValueSchema = z.object({
   body: z.object({
     value: z.string().min(1, "Value is required"),
-    colorCode: z.string().optional(),
+    colorCode: z.string().nullable().optional(),
+    imageId: z.string().nullable().optional(),
     displayOrder: z.number().int().default(0).optional(),
   }),
 });
@@ -52,7 +54,8 @@ export const createAttributeValueSchema = z.object({
 export const updateAttributeValueSchema = z.object({
   body: z.object({
     value: z.string().min(1).optional(),
-    colorCode: z.string().optional(),
+    colorCode: z.string().nullable().optional(),
+    imageId: z.string().nullable().optional(),
     displayOrder: z.number().int().optional(),
   }),
 });

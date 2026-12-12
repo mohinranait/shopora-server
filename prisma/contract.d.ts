@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'2e5cfb0866311e00982b1201318dcf3631bf3f5e4b240516d5229328e71bd03b'>;
+  StorageHashBase<'565cc4d6433ca3af905bb1fc9ed9e2f8102899793cbcc3bc36f3b710c6dd23a3'>;
 export type ExecutionHash =
   ExecutionHashBase<'5893d5883ad3defd495818abc9da068be774f01db5143bdcabede87852d91089'>;
 export type ProfileHash =
@@ -266,6 +266,7 @@ export type FieldOutputTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly displayOrder: CodecTypes['pg/int4@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly imageId: CodecTypes['pg/text@1']['output'] | null;
       readonly value: CodecTypes['pg/text@1']['output'];
     };
     readonly Banner: {
@@ -462,6 +463,7 @@ export type FieldOutputTypes = {
       readonly customValue: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly productAttributeId: CodecTypes['pg/text@1']['output'];
+      readonly swatchImageId: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly ProductImage: {
       readonly altText: CodecTypes['pg/text@1']['output'] | null;
@@ -703,6 +705,7 @@ export type FieldInputTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly displayOrder: CodecTypes['pg/int4@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly imageId: CodecTypes['pg/text@1']['input'] | null;
       readonly value: CodecTypes['pg/text@1']['input'];
     };
     readonly Banner: {
@@ -899,6 +902,7 @@ export type FieldInputTypes = {
       readonly customValue: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly productAttributeId: CodecTypes['pg/text@1']['input'];
+      readonly swatchImageId: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly ProductImage: {
       readonly altText: CodecTypes['pg/text@1']['input'] | null;
@@ -1140,6 +1144,7 @@ export type StorageColumnTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly displayOrder: CodecTypes['pg/int4@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly imageId: CodecTypes['pg/text@1']['output'] | null;
       readonly value: CodecTypes['pg/text@1']['output'];
     };
     readonly Banner: {
@@ -1336,6 +1341,7 @@ export type StorageColumnTypes = {
       readonly customValue: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly productAttributeId: CodecTypes['pg/text@1']['output'];
+      readonly swatchImageId: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly ProductImage: {
       readonly altText: CodecTypes['pg/text@1']['output'] | null;
@@ -1577,6 +1583,7 @@ export type StorageColumnInputTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly displayOrder: CodecTypes['pg/int4@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly imageId: CodecTypes['pg/text@1']['input'] | null;
       readonly value: CodecTypes['pg/text@1']['input'];
     };
     readonly Banner: {
@@ -1773,6 +1780,7 @@ export type StorageColumnInputTypes = {
       readonly customValue: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly productAttributeId: CodecTypes['pg/text@1']['input'];
+      readonly swatchImageId: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly ProductImage: {
       readonly altText: CodecTypes['pg/text@1']['input'] | null;
@@ -2020,11 +2028,14 @@ export namespace Models {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     displayOrder: CodecTypes['pg/int4@1']['output'];
     id: CodecTypes['pg/text@1']['output'];
+    imageId: CodecTypes['pg/text@1']['output'] | null;
     value: CodecTypes['pg/text@1']['output'];
     attribute: public_Attribute;
+    image: public_UseMedia | null;
     productAttributeValues: public_ProductAttributeValue[];
     variantAttributeValues: public_ProductVariantAttributeValue[];
-    readonly [RelationKeys]?: 'attribute' | 'productAttributeValues' | 'variantAttributeValues';
+    readonly [RelationKeys]?:
+      'attribute' | 'image' | 'productAttributeValues' | 'variantAttributeValues';
   };
   export type public_Banner = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -2284,9 +2295,11 @@ export namespace Models {
     customValue: CodecTypes['pg/text@1']['output'] | null;
     id: CodecTypes['pg/text@1']['output'];
     productAttributeId: CodecTypes['pg/text@1']['output'];
+    swatchImageId: CodecTypes['pg/text@1']['output'] | null;
     attributeValue: public_AttributeValue | null;
     productAttribute: public_ProductAttribute;
-    readonly [RelationKeys]?: 'attributeValue' | 'productAttribute';
+    swatchImage: public_UseMedia | null;
+    readonly [RelationKeys]?: 'attributeValue' | 'productAttribute' | 'swatchImage';
   };
   export type public_ProductImage = {
     altText: CodecTypes['pg/text@1']['output'] | null;
@@ -2508,11 +2521,13 @@ export namespace Models {
     sellerId: CodecTypes['pg/text@1']['output'] | null;
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     userId: CodecTypes['pg/text@1']['output'];
+    attributeValues: public_AttributeValue[];
     bannersMain: public_Banner[];
     bannersMobile: public_Banner[];
     brands: public_Brand[];
     categories: public_Category[];
     media: public_Media;
+    productAttributeValueSwatches: public_ProductAttributeValue[];
     productImages: public_ProductImage[];
     productVariants: public_ProductVariant[];
     productsMain: public_Product[];
@@ -2524,11 +2539,13 @@ export namespace Models {
     user: public_User;
     userAvatars: public_User[];
     readonly [RelationKeys]?:
+      | 'attributeValues'
       | 'bannersMain'
       | 'bannersMobile'
       | 'brands'
       | 'categories'
       | 'media'
+      | 'productAttributeValueSwatches'
       | 'productImages'
       | 'productVariants'
       | 'productsMain'
@@ -2899,6 +2916,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly imageId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly value: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2915,6 +2938,12 @@ type ContractBase = Omit<
                   readonly columns: readonly ['attributeId'];
                   readonly unique: false;
                 },
+                {
+                  readonly name: 'AttributeValue_imageId_idx_9d3c09ba';
+                  readonly prefix: 'AttributeValue_imageId_idx';
+                  readonly columns: readonly ['imageId'];
+                  readonly unique: false;
+                },
               ];
               foreignKeys: readonly [
                 {
@@ -2926,6 +2955,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Attribute';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AttributeValue';
+                    readonly columns: readonly ['imageId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UseMedia';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -4776,6 +4817,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly swatchImageId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
@@ -4790,6 +4837,12 @@ type ContractBase = Omit<
                   readonly name: 'ProductAttributeValue_productAttributeId_idx_dd3abedd';
                   readonly prefix: 'ProductAttributeValue_productAttributeId_idx';
                   readonly columns: readonly ['productAttributeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ProductAttributeValue_swatchImageId_idx_71a2b79f';
+                  readonly prefix: 'ProductAttributeValue_swatchImageId_idx';
+                  readonly columns: readonly ['swatchImageId'];
                   readonly unique: false;
                 },
               ];
@@ -4815,6 +4868,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'AttributeValue';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProductAttributeValue';
+                    readonly columns: readonly ['swatchImageId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UseMedia';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -7116,6 +7181,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly imageId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly value: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -7131,6 +7200,18 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly on: {
                   readonly localFields: readonly ['attributeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly image: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UseMedia';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['imageId'];
                   readonly targetFields: readonly ['id'];
                 };
               };
@@ -7166,6 +7247,7 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly displayOrder: { readonly column: 'displayOrder' };
                 readonly id: { readonly column: 'id' };
+                readonly imageId: { readonly column: 'imageId' };
                 readonly value: { readonly column: 'value' };
               };
             };
@@ -8746,6 +8828,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly swatchImageId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: {
               readonly attributeValue: {
@@ -8772,6 +8858,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly swatchImage: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UseMedia';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['swatchImageId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'ProductAttributeValue';
@@ -8782,6 +8880,7 @@ type ContractBase = Omit<
                 readonly customValue: { readonly column: 'customValue' };
                 readonly id: { readonly column: 'id' };
                 readonly productAttributeId: { readonly column: 'productAttributeId' };
+                readonly swatchImageId: { readonly column: 'swatchImageId' };
               };
             };
           };
@@ -10166,6 +10265,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly attributeValues: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AttributeValue';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['imageId'];
+                };
+              };
               readonly bannersMain: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -10220,6 +10330,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['mediaId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly productAttributeValueSwatches: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ProductAttributeValue';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['swatchImageId'];
                 };
               };
               readonly productImages: {

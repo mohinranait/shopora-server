@@ -9,6 +9,7 @@ export const productSelectedAttributeSchema = z.object({
   attributeId: z.string().min(1, "attributeId is required"),
   isVariation: z.boolean().default(false).optional(),
   values: z.array(z.string()).min(1, "At least one value is required"),
+  swatchImages: z.record(z.string(), z.string().nullable()).optional(),
 });
 
 /**

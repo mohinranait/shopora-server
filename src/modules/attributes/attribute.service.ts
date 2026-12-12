@@ -12,7 +12,7 @@ export const createAttribute = async (payload: {
   description?: string;
   displayOrder?: number;
   isActive?: boolean;
-  values?: Array<{ value: string; colorCode?: string; displayOrder?: number }>;
+  values?: Array<{ value: string; colorCode?: string | null; imageId?: string | null; displayOrder?: number }>;
 }) => {
   let slug = slugify(payload.name);
   const existing = await db.orm.public.Attribute.where({ slug }).first();
@@ -36,7 +36,8 @@ export const createAttribute = async (payload: {
         const newVal = await tx.orm.public.AttributeValue.create({
           attributeId: attribute.id,
           value: val.value,
-          colorCode: val.colorCode ?? null,
+          colorCode: val.colorCode || null,
+          imageId: val.imageId ?? null,
           displayOrder: val.displayOrder || 0,
         });
         createdValues.push(newVal);
@@ -65,6 +66,7 @@ export const getAllAttributes = async (includeInactive = false) => {
     attributes.map(async (attr) => {
       const values = await db.orm.public.AttributeValue
         .where({ attributeId: attr.id })
+        .include("image", (u) => u.include("media"))
         .orderBy((v) => v.displayOrder.asc())
         .all();
       return {
@@ -86,6 +88,7 @@ export const getAttributeById = async (id: string) => {
 
   const values = await db.orm.public.AttributeValue
     .where({ attributeId: id })
+    .include("image", (u) => u.include("media"))
     .orderBy((v) => v.displayOrder.asc())
     .all();
 
@@ -126,6 +129,7 @@ export const updateAttribute = async (
   const updated = await db.orm.public.Attribute.where({ id }).update(updateData);
   const values = await db.orm.public.AttributeValue
     .where({ attributeId: id })
+    .include("image", (u) => u.include("media"))
     .orderBy((v) => v.displayOrder.asc())
     .all();
 
@@ -153,19 +157,25 @@ export const deleteAttribute = async (id: string) => {
  */
 export const createAttributeValue = async (
   attributeId: string,
-  payload: { value: string; colorCode?: string; displayOrder?: number }
+  payload: { value: string; colorCode?: string | null; imageId?: string | null; displayOrder?: number }
 ) => {
   const attribute = await db.orm.public.Attribute.where({ id: attributeId }).first();
   if (!attribute) {
     throw new AppError("Attribute not found", 404);
   }
 
-  return await db.orm.public.AttributeValue.create({
+  const created = await db.orm.public.AttributeValue.create({
     attributeId,
     value: payload.value,
-    colorCode: payload.colorCode ?? null,
+    colorCode: payload.colorCode || null,
+    imageId: payload.imageId ?? null,
     displayOrder: payload.displayOrder || 0,
   });
+
+  return await db.orm.public.AttributeValue
+    .where({ id: created.id })
+    .include("image", (u) => u.include("media"))
+    .first();
 };
 
 /**
@@ -173,7 +183,7 @@ export const createAttributeValue = async (
  */
 export const updateAttributeValue = async (
   valueId: string,
-  payload: { value?: string; colorCode?: string; displayOrder?: number }
+  payload: { value?: string; colorCode?: string | null; imageId?: string | null; displayOrder?: number }
 ) => {
   const existing = await db.orm.public.AttributeValue.where({ id: valueId }).first();
   if (!existing) {
@@ -182,10 +192,16 @@ export const updateAttributeValue = async (
 
   const updateData: any = {};
   if (payload.value !== undefined) updateData.value = payload.value;
-  if (payload.colorCode !== undefined) updateData.colorCode = payload.colorCode;
+  if (payload.colorCode !== undefined) updateData.colorCode = payload.colorCode || null;
+  if (payload.imageId !== undefined) updateData.imageId = payload.imageId ?? null;
   if (payload.displayOrder !== undefined) updateData.displayOrder = payload.displayOrder;
 
-  return await db.orm.public.AttributeValue.where({ id: valueId }).update(updateData);
+  await db.orm.public.AttributeValue.where({ id: valueId }).update(updateData);
+
+  return await db.orm.public.AttributeValue
+    .where({ id: valueId })
+    .include("image", (u) => u.include("media"))
+    .first();
 };
 
 /**

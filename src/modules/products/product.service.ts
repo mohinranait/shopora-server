@@ -330,11 +330,15 @@ export const populateProductDetails = async (rawProduct: any, requestingUser?: a
     .include("image", (u) => u.include("media"))
     .all();
 
-  // 3. Fetch selectedAttributes with attribute and attributeValue in ONE native include query
+  // 3. Fetch selectedAttributes with attribute, attributeValue (including default image), and product swatchImage
   const rawProductAttributes: any[] = await db.orm.public.ProductAttribute
     .where({ productId: product.id })
     .include("attribute")
-    .include("values", (v) => v.include("attributeValue"))
+    .include("values", (v) =>
+      v
+        .include("swatchImage", (u) => u.include("media"))
+        .include("attributeValue", (av) => av.include("image", (u) => u.include("media")))
+    )
     .all();
 
   const selectedAttributes: any[] = rawProductAttributes.map((pa) => ({
@@ -351,6 +355,9 @@ export const populateProductDetails = async (rawProduct: any, requestingUser?: a
       value: pav.attributeValue?.value || pav.customValue || "",
       customValue: pav.customValue ?? null,
       colorCode: pav.attributeValue?.colorCode || null,
+      swatchImageId: pav.swatchImageId ?? pav.swatchImage?.id ?? null,
+      swatchImage: pav.swatchImage ?? null,
+      image: pav.attributeValue?.image ?? null,
       displayOrder: pav.attributeValue?.displayOrder || 0,
     })),
   }));
@@ -362,37 +369,52 @@ export const populateProductDetails = async (rawProduct: any, requestingUser?: a
     .include("attributeValues", (av) => av.include("attribute").include("attributeValue"))
     .all();
 
-  const variants: any[] = rawVariants.map((v) => ({
-    id: v.id,
-    productId: v.productId,
-    sku: v.sku,
-    title: v.title,
-    price: v.price,
-    comparePrice: v.comparePrice,
-    costPrice: isOwner || isAdmin ? v.costPrice : undefined,
-    stock: v.stock,
-    lowStockThreshold: v.lowStockThreshold,
-    imageId: v.imageId,
-    barcode: v.barcode,
-    weightKg: v.weightKg,
-    dimensions: v.dimensions,
-    isDefault: v.isDefault,
-    isActive: v.isActive,
-    createdAt: v.createdAt,
-    updatedAt: v.updatedAt,
-    image: v.image ?? null,
-    useMedia: v.image ?? null,
-    attributeValues: (v.attributeValues || []).map((vav: any) => ({
-      id: vav.id,
-      attributeId: vav.attributeId,
-      attributeName: vav.attribute?.name || "",
-      attributeSlug: vav.attribute?.slug || "",
-      attributeValueId: vav.attributeValueId,
-      value: vav.attributeValue?.value || "",
-      colorCode: vav.attributeValue?.colorCode || null,
-    })),
-    attributeValueIds: (v.attributeValues || []).map((x: any) => x.attributeValueId),
-  }));
+  const variants: any[] = rawVariants.map((v) => {
+    const derivedAttributes: Record<string, string> =
+      v.attributes && typeof v.attributes === "object" && !Array.isArray(v.attributes)
+        ? { ...(v.attributes as Record<string, string>) }
+        : {};
+    for (const vav of v.attributeValues || []) {
+      const attrKey = vav.attribute?.name;
+      const attrVal = vav.attributeValue?.value;
+      if (attrKey && attrVal && !derivedAttributes[attrKey]) {
+        derivedAttributes[attrKey] = attrVal;
+      }
+    }
+
+    return {
+      id: v.id,
+      productId: v.productId,
+      sku: v.sku,
+      title: v.title,
+      price: v.price,
+      comparePrice: v.comparePrice,
+      costPrice: isOwner || isAdmin ? v.costPrice : undefined,
+      stock: v.stock,
+      lowStockThreshold: v.lowStockThreshold,
+      imageId: v.imageId,
+      barcode: v.barcode,
+      weightKg: v.weightKg,
+      dimensions: v.dimensions,
+      attributes: derivedAttributes,
+      isDefault: v.isDefault,
+      isActive: v.isActive,
+      createdAt: v.createdAt,
+      updatedAt: v.updatedAt,
+      image: v.image ?? null,
+      useMedia: v.image ?? null,
+      attributeValues: (v.attributeValues || []).map((vav: any) => ({
+        id: vav.id,
+        attributeId: vav.attributeId,
+        attributeName: vav.attribute?.name || "",
+        attributeSlug: vav.attribute?.slug || "",
+        attributeValueId: vav.attributeValueId,
+        value: vav.attributeValue?.value || "",
+        colorCode: vav.attributeValue?.colorCode || null,
+      })),
+      attributeValueIds: (v.attributeValues || []).map((x: any) => x.attributeValueId),
+    };
+  });
 
   const reviews = await db.orm.public.ProductReview
     .where({ productId: product.id })
@@ -433,6 +455,69 @@ export const getProductById = async (id: string, requestingUser?: any) => {
   }
   return await populateProductDetails(product, requestingUser);
 };
+
+/**
+ * Persist ProductAttribute and ProductAttributeValue rows (including per-value swatchImageId)
+ * and return an attributeValueId -> swatchImageId lookup for variant fallback inheritance.
+ */
+async function persistSelectedAttributes(
+  tx: any,
+  productId: string,
+  selectedAttributes: NonNullable<IProductCreateInput["selectedAttributes"]>
+): Promise<Map<string, string>> {
+  const swatchImageByValueId = new Map<string, string>();
+
+  for (const attrItem of selectedAttributes) {
+    const prodAttr = await tx.orm.public.ProductAttribute.create({
+      productId,
+      attributeId: attrItem.attributeId,
+      isVariation: attrItem.isVariation || false,
+    });
+
+    if (Array.isArray(attrItem.values)) {
+      for (const val of attrItem.values) {
+        const strVal = String(val).trim();
+        const swatchImageId = attrItem.swatchImages?.[strVal] ?? null;
+        const attrVal = await tx.orm.public.AttributeValue.where({ id: strVal }).first();
+        if (attrVal) {
+          if (swatchImageId) {
+            swatchImageByValueId.set(attrVal.id, swatchImageId);
+          }
+          await tx.orm.public.ProductAttributeValue.create({
+            productAttributeId: prodAttr.id,
+            attributeValueId: attrVal.id,
+            swatchImageId,
+            customValue: null,
+          });
+        } else {
+          await tx.orm.public.ProductAttributeValue.create({
+            productAttributeId: prodAttr.id,
+            attributeValueId: null,
+            swatchImageId,
+            customValue: strVal,
+          });
+        }
+      }
+    }
+  }
+
+  return swatchImageByValueId;
+}
+
+function resolveInheritedVariantImageId(
+  v: IProductVariantInput,
+  swatchImageByValueId: Map<string, string>
+): string | null {
+  const explicit = v.imageId ?? v.useMediaId ?? null;
+  if (explicit) return explicit;
+  if (Array.isArray(v.attributeValueIds)) {
+    for (const valId of v.attributeValueIds) {
+      const swatchId = swatchImageByValueId.get(valId);
+      if (swatchId) return swatchId;
+    }
+  }
+  return null;
+}
 
 /**
  * Create a new product (Platform-owned if Admin, or Vendor-owned if Seller)
@@ -546,35 +631,14 @@ export const createProduct = async (
       }
     }
 
-    // 3. Insert Selected Product Attributes & Attribute Values (Simple Specs or Variation Attributes)
+    // 3. Insert Selected Product Attributes & Attribute Values (with optional per-product swatch images)
+    let swatchImageByValueId = new Map<string, string>();
     if (Array.isArray(payload.selectedAttributes) && payload.selectedAttributes.length > 0) {
-      for (const attrItem of payload.selectedAttributes) {
-        const prodAttr = await tx.orm.public.ProductAttribute.create({
-          productId: newProduct.id,
-          attributeId: attrItem.attributeId,
-          isVariation: attrItem.isVariation || false,
-        });
-
-        if (Array.isArray(attrItem.values)) {
-          for (const val of attrItem.values) {
-            const strVal = String(val).trim();
-            const attrVal = await tx.orm.public.AttributeValue.where({ id: strVal }).first();
-            if (attrVal) {
-              await tx.orm.public.ProductAttributeValue.create({
-                productAttributeId: prodAttr.id,
-                attributeValueId: attrVal.id,
-                customValue: null,
-              });
-            } else {
-              await tx.orm.public.ProductAttributeValue.create({
-                productAttributeId: prodAttr.id,
-                attributeValueId: null,
-                customValue: strVal,
-              });
-            }
-          }
-        }
-      }
+      swatchImageByValueId = await persistSelectedAttributes(
+        tx,
+        newProduct.id,
+        payload.selectedAttributes
+      );
     }
 
     // 4. Insert product variants if variable product
@@ -582,7 +646,7 @@ export const createProduct = async (
       for (let i = 0; i < payload.variants.length; i++) {
         const v = payload.variants[i];
         const vSku = v.sku || `${newProduct.sku}-VAR${i + 1}`;
-        const targetVarImgId = v.imageId ?? v.useMediaId ?? null;
+        const targetVarImgId = resolveInheritedVariantImageId(v, swatchImageByValueId);
 
         const variant = await tx.orm.public.ProductVariant.create({
           productId: newProduct.id,
@@ -692,35 +756,10 @@ export const updateProduct = async (
     }
 
     // Handle selectedAttributes update if provided
+    let swatchImageByValueId = new Map<string, string>();
     if (Array.isArray(payload.selectedAttributes)) {
       await tx.orm.public.ProductAttribute.where({ productId: id }).delete();
-      for (const attrItem of payload.selectedAttributes) {
-        const prodAttr = await tx.orm.public.ProductAttribute.create({
-          productId: id,
-          attributeId: attrItem.attributeId,
-          isVariation: attrItem.isVariation || false,
-        });
-
-        if (Array.isArray(attrItem.values)) {
-          for (const val of attrItem.values) {
-            const strVal = String(val).trim();
-            const attrVal = await tx.orm.public.AttributeValue.where({ id: strVal }).first();
-            if (attrVal) {
-              await tx.orm.public.ProductAttributeValue.create({
-                productAttributeId: prodAttr.id,
-                attributeValueId: attrVal.id,
-                customValue: null,
-              });
-            } else {
-              await tx.orm.public.ProductAttributeValue.create({
-                productAttributeId: prodAttr.id,
-                attributeValueId: null,
-                customValue: strVal,
-              });
-            }
-          }
-        }
-      }
+      swatchImageByValueId = await persistSelectedAttributes(tx, id, payload.selectedAttributes);
     }
 
     // Handle variants update if product is VARIABLE
@@ -746,7 +785,7 @@ export const updateProduct = async (
 
       // Upsert/create variants
       for (const v of payload.variants) {
-        const imageId = v.imageId !== undefined ? v.imageId : (v.useMediaId ?? null);
+        const imageId = resolveInheritedVariantImageId(v, swatchImageByValueId);
 
         let variantId = v.id;
         if (variantId) {
